@@ -116,6 +116,11 @@ const reviewInvitesModel = require('./reviewInvites')(
     DB,
     deepPopulate,
 )
+const settingsModel = require('./settings')(
+    Schema,
+    DB,
+    deepPopulate,
+)
 const userModel = require('./users')(
     Schema,
     DB,
@@ -141,4 +146,5 @@ exports.PropertyRooms = propertiesRoomModel;
 exports.Region = regionModel;
 exports.ReviewInvites = reviewInvitesModel;
 exports.Reviews = reviewsModel;
+exports.Settings = settingsModel;
 exports.User = userModel;

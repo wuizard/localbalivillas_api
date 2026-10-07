@@ -1,6 +1,7 @@
 const { sendEmail } = require("../../../helper/email")
 const { emailLBVNewBooking } = require("../../../helper/emailHTML/_emailFormat")
-const { randomString, createPaymentLink } = require("../../../helper/order")
+const { randomString } = require("../../../helper/order")
+const { createPayment } = require("../../../helper/payments")
 const { checkUser } = require("../../../helper/user")
 const { assertKind } = require("../../../helper/coupon")
 const { allow } = require("../../../helper/throttle")
@@ -124,13 +125,36 @@ module.exports = {
                 path: 'user',
                 model: MODELS.User
             }])
-            let { data } = await createPaymentLink({
-                bookingData: newOrder
+            let payment = await createPayment({
+                orderId: newOrder.bookingId,
+                amount: newOrder.totalPrice,
+                customer: {
+                    firstName: newOrder.user.firstName,
+                    lastName: newOrder.user.lastName,
+                    email: newOrder.user.email,
+                    phone: newOrder.user.phoneNumber.replace('08', '+628'),
+                },
+                items: [{
+                    name: newOrder.propertiesInfo.roomName,
+                    quantity: 1,
+                    price: newOrder.subtotal,
+                    category: newOrder.propertiesInfo.propertiesName,
+                }],
             })
+
+            if (payment.error) {
+                // The booking exists and is unpaid. Left in place so the team can see
+                // the attempt and follow up.
+                throw { statusCode: 502, message: 'Could not start the payment. Nothing has been charged.' }
+            }
 
             let bookingInfo = await MODELS.Booking.findOneAndUpdate({
                 _id: order._id
-            }, { paymentLink: data.invoice_url }, { new: true })
+            }, {
+                paymentLink: payment.url,
+                paymentProvider: payment.provider,
+                paymentRef: payment.providerRef,
+            }, { new: true })
 
             // send email to inform about new order
 

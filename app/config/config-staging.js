@@ -14,6 +14,11 @@ module.exports = {
     // hoursCalculation: 7,
     hoursCalculation: 0,
     xenditSecretAPIKey: requireEnv('XENDIT_SECRET_API_KEY'),
+    doku: {
+        clientId: process.env.DOKU_CLIENT_ID,
+        secretKey: process.env.DOKU_SECRET_KEY,
+        baseURL: process.env.DOKU_BASE_URL || 'https://api-sandbox.doku.com',
+    },
     xenditPublicAPIKey: 'xnd_public_development_nG0wUVWvWehr5ZODI4w9ZMOZNYfHuufUqFgauXVBOv9XHCY8Y0p1wJgn2x8cOk9h',
     // Handoff target for the enquiry funnel. Digits only, country code first.
     whatsappNumber: process.env.WHATSAPP_NUMBER || '6282340243600',

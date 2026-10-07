@@ -14,6 +14,7 @@ module.exports = function(app) {
     let enquiryController = require('../../controllers/api/enquiryControllers/enquiries')
     let activityBookingController = require('../../controllers/api/activityControllers/activityBookings')
     let categoryController = require('../../controllers/api/categoryControllers/categories')
+    let dokuPaymentController = require('../../controllers/api/paymentControllers/doku')
 
     app.route('/region/location').get(regionController.getLocation);
 
@@ -44,6 +45,9 @@ module.exports = function(app) {
     app.route('/booking/coupon-check').post(bookingController.checkCoupon);
     app.route('/booking/stay-lookup').post(bookingController.lookupStay);
     app.route('/booking/submit').post(bookingController.submitBookings);
+
+    // Called by DOKU, not the website. Authenticated by its signature, not a token.
+    app.route('/payments/doku/notify').post(dokuPaymentController.notify);
 
     // Before '/reviews/:propertyId' is irrelevant here - different prefix - but these
     // two are the admin-issued link flow: the token stands in for the email check.
