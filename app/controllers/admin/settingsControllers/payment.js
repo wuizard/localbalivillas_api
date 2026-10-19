@@ -29,7 +29,7 @@ module.exports = {
             }
             // Refused here rather than discovered by the next guest at checkout.
             if (!PROVIDERS[paymentGateway].isConfigured()) {
-                throw { statusCode: 400, message: `${paymentGateway} has no API keys on this server yet` };
+                throw { statusCode: 400, message: `${paymentGateway.toUpperCase()} is not set up yet. Contact the tech team to enable it.` };
             }
 
             await MODELS.Settings.findOneAndUpdate(
