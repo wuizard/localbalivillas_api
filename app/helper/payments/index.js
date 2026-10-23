@@ -49,7 +49,11 @@ module.exports = {
             const detail = error && error.response && error.response.data
                 ? JSON.stringify(error.response.data)
                 : (error && error.message) || error;
-            console.log(`createPayment failed (${provider || 'unresolved'})`, detail);
+            // The URL and status say whether the gateway answered at all - a 404 from
+            // our own nginx and a 401 from DOKU look identical without them.
+            const where = error && error.config ? `${error.config.method} ${error.config.url}` : '';
+            const status = error && error.response ? error.response.status : '';
+            console.log(`createPayment failed (${provider || 'unresolved'}) ${status} ${where}`.trim(), detail);
             return { error };
         }
     },

@@ -9,6 +9,21 @@ const CHECKOUT_PATH = '/checkout/v1/payment';
 // Minutes the guest has to pay before DOKU expires the page.
 const PAYMENT_DUE_MINUTES = 60;
 
+/**
+ * DOKU_BASE_URL with the scheme guaranteed. Axios resolves a scheme-less value like
+ * `api.doku.com` against http://localhost, so the request silently goes to this
+ * server's own nginx and comes back as its 404 page.
+ */
+function baseURL() {
+    let value = String(CONFIG.doku.baseURL || '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(value)) { value = `https://${value}` }
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:' || !/(^|\.)doku\.com$/i.test(parsed.hostname)) {
+        throw new Error(`DOKU_BASE_URL must be an https://*.doku.com address, got "${CONFIG.doku.baseURL}"`);
+    }
+    return parsed.origin;
+}
+
 function digest(body) {
     return crypto.createHash('sha256').update(body, 'utf8').digest('base64');
 }
@@ -81,7 +96,7 @@ module.exports = {
 
         const response = await axios({
             method: 'POST',
-            url: `${CONFIG.doku.baseURL}${CHECKOUT_PATH}`,
+            url: `${baseURL()}${CHECKOUT_PATH}`,
             headers: {
                 'Content-Type': 'application/json',
                 'Client-Id': CONFIG.doku.clientId,

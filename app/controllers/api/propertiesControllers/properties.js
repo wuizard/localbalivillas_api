@@ -136,7 +136,6 @@ module.exports = {
 
             // prices.unshift(defaultPrice)
             prices = [...defaultPrice, ...prices]
-            console.log(prices)
 
             OUTPUT.responseSuccess(res, {
                 ...data,
