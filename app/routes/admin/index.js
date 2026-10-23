@@ -20,6 +20,7 @@ module.exports = function(app) {
     let categoryControllers = require('../../controllers/admin/categoryControllers/categories');
     let reviewControllers = require('../../controllers/admin/reviewControllers/reviews');
     let reviewInviteControllers = require('../../controllers/admin/reviewControllers/reviewInvites');
+    let paymentSettingsControllers = require('../../controllers/admin/settingsControllers/payment');
 
     // The only route reachable without a token.
     app.route('/login').post(authController.login);
@@ -119,5 +120,10 @@ module.exports = function(app) {
 
     // currency
     app.route('/currency/last-update').get(currencyControllers.getLastCurrency)
+
+    // Which gateway new orders are charged through. Anyone signed in can see it;
+    // only a superadmin can change where the money goes.
+    app.route('/settings/payment').get(paymentSettingsControllers.getPaymentSettings)
+    app.route('/settings/payment').put(requireSuperAdmin, paymentSettingsControllers.updatePaymentSettings)
 
 }

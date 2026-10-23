@@ -53,6 +53,17 @@ module.exports = function(Schema, mongoose, enumList, bcrypt, deepPopulate) {
       uniqueCode: String,
       description: String,
       paymentLink: String,
+      // Which gateway issued paymentLink. Stored per order so flipping the CMS
+      // switch never strands an unpaid link or misroutes its notification.
+      // Unset on orders from before the switch existed - those are all Xendit.
+      paymentProvider: String,
+      paymentRef: String,
+      // Stamped by the gateway notification, never by the client.
+      paymentInfo: {
+        paidAt: Date,
+        amount: Number,
+        channel: String,
+      },
       lastStatus: String,
       checkOutDate: Date,
       isCheckOut: {

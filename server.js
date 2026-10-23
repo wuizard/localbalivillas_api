@@ -25,7 +25,10 @@ global.CRON = require('./app/helper/cron');
 const port = CONFIG.port;
 
 app.use(cors());
-app.use(bodyParser.json({ limit: '50mb' }));
+app.use(bodyParser.json({
+  limit: '50mb',
+  verify: (req, res, buf) => { req.rawBody = buf; },
+}));
 app.engine('html', cons.swig);
 app.set('view engine', 'html');
 

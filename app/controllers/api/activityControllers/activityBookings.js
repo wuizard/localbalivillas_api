@@ -3,7 +3,8 @@ const moment = require('moment');
 const { ObjectId } = Types;
 
 const { checkUser } = require('../../../helper/user');
-const { randomString, createInvoice } = require('../../../helper/order');
+const { randomString } = require('../../../helper/order');
+const { createPayment } = require('../../../helper/payments');
 const { resolveRateOn } = require('../../../helper/activityRates');
 const { assertKind } = require('../../../helper/coupon');
 const { sendEmail } = require('../../../helper/email');
@@ -204,7 +205,7 @@ module.exports = {
             if (!isEmail(email)) { throw { statusCode: 400, message: 'A valid email is required' } }
             if (!phoneNumber) { throw { statusCode: 400, message: 'Phone number is required' } }
 
-            // Xendit rejects a malformed mobile number, and it does so *after* the order
+            // The gateway rejects a malformed mobile number, and it does so *after* the order
             // row exists - leaving an unpaid order nobody can pay. Cheaper to catch here.
             if (String(phoneNumber).replace(/\D/g, '').length < 9) {
                 throw { statusCode: 400, message: 'Please enter a full phone number, including the area code' };
@@ -315,14 +316,14 @@ module.exports = {
                 })),
             });
 
-            const { data: invoice, error } = await createInvoice({
-                externalId: activityBookingId,
+            const payment = await createPayment({
+                orderId: activityBookingId,
                 amount: totalPrice,
                 customer: {
-                    given_names: firstName,
-                    surname: lastName || '',
+                    firstName,
+                    lastName: lastName || '',
                     email,
-                    mobile_number: String(phoneNumber).replace(/^08/, '+628'),
+                    phone: String(phoneNumber).replace(/^08/, '+628'),
                 },
                 items: [{
                     name: activity.name,
@@ -332,7 +333,7 @@ module.exports = {
                 }],
             });
 
-            if (error || !invoice || !invoice.invoice_url) {
+            if (payment.error || !payment.url) {
                 // The order exists and is unpaid. Left in place rather than deleted so
                 // the team can see the attempt and re-issue a link.
                 throw { statusCode: 502, message: 'Could not start the payment. Nothing has been charged.' };
@@ -340,7 +341,11 @@ module.exports = {
 
             const saved = await MODELS.ActivityBooking.findOneAndUpdate(
                 { _id: order._id },
-                { paymentLink: invoice.invoice_url },
+                {
+                    paymentLink: payment.url,
+                    paymentProvider: payment.provider,
+                    paymentRef: payment.providerRef,
+                },
                 { new: true },
             );
 

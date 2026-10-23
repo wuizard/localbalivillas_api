@@ -1,6 +1,6 @@
 const { sendEmail } = require("../../../helper/email")
 const { emailLBVNewBooking } = require("../../../helper/emailHTML/_emailFormat")
-const { randomString, createPaymentLink } = require("../../../helper/order")
+const { randomString } = require("../../../helper/order")
 const { checkUser } = require("../../../helper/user")
 const { ObjectId } = require('mongoose').Types
 

@@ -1,7 +1,7 @@
 module.exports = function(Schema, mongoose, enumList, bcrypt, deepPopulate) {
     const activityBookingSchema = new Schema({
       // `AB` prefix so an activity order is never mistaken for a villa booking id
-      // in an email, a Xendit dashboard or a support conversation.
+      // in an email, a payment gateway dashboard or a support conversation.
       activityBookingId: String,
       user: {
         type: Schema.ObjectId,
@@ -55,6 +55,17 @@ module.exports = function(Schema, mongoose, enumList, bcrypt, deepPopulate) {
       subtotal: Number,
       totalPrice: Number,
       paymentLink: String,
+      // Which gateway issued paymentLink. Stored per order so flipping the CMS
+      // switch never strands an unpaid link or misroutes its notification.
+      // Unset on orders from before the switch existed - those are all Xendit.
+      paymentProvider: String,
+      paymentRef: String,
+      // Stamped by the gateway notification, never by the client.
+      paymentInfo: {
+        paidAt: Date,
+        amount: Number,
+        channel: String,
+      },
       lastStatus: String,
       status: [{
         _id: false,
