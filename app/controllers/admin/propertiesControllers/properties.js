@@ -323,6 +323,98 @@ module.exports = {
             OUTPUT.responseError(res, error)
         }
     },
+    /**
+     * POST /properties/close-dates
+     * body: { date: 'YYYY-MM-DD' } or { dates: ['YYYY-MM-DD', ...] }
+     *
+     * Closes the given date(s) on every room of every property, the same as
+     * clicking them in each room's Disable Dates calendar. Dates already closed
+     * on a room are not duplicated, and nothing else on the room changes.
+     */
+    bulkCloseDates: async (req, res) => {
+        try {
+            const dates = parseCloseDates(req.body)
+
+            // $addToSet fails on a null field, and rooms created before the
+            // calendar existed have disabledDate: null, so give those an empty list.
+            await MODELS.PropertyRooms.updateMany(
+                { disabledDate: null },
+                { $set: { disabledDate: [] } }
+            )
+
+            const result = await MODELS.PropertyRooms.updateMany(
+                {},
+                {
+                    $addToSet: { disabledDate: { $each: dates } },
+                    $set: { updatedDate: new Date() },
+                }
+            )
+
+            OUTPUT.responseSuccess(res, {
+                dates,
+                roomsMatched: result.matchedCount,
+                roomsUpdated: result.modifiedCount,
+            })
+        } catch (error) {
+            OUTPUT.responseError(res, error)
+        }
+    },
+    /**
+     * POST /properties/reopen-dates
+     * body: { date: 'YYYY-MM-DD' } or { dates: ['YYYY-MM-DD', ...] }
+     *
+     * The reverse of bulkCloseDates: removes the given date(s) from every room's
+     * closed dates. Rooms that did not have them closed are left untouched.
+     */
+    bulkReopenDates: async (req, res) => {
+        try {
+            const dates = parseCloseDates(req.body)
+
+            const result = await MODELS.PropertyRooms.updateMany(
+                { disabledDate: { $in: dates } },
+                {
+                    $pull: { disabledDate: { $in: dates } },
+                    $set: { updatedDate: new Date() },
+                }
+            )
+
+            OUTPUT.responseSuccess(res, {
+                dates,
+                roomsMatched: result.matchedCount,
+                roomsUpdated: result.modifiedCount,
+            })
+        } catch (error) {
+            OUTPUT.responseError(res, error)
+        }
+    },
+    /**
+     * GET /properties/closed-dates
+     *
+     * Every date from today on that is closed on at least one room, with how
+     * many rooms have it closed, so the CMS can tell "closed everywhere" from
+     * "closed on a few rooms".
+     */
+    getClosedDates: async (req, res) => {
+        try {
+            const today = moment().format('YYYY-MM-DD')
+
+            const [totalRooms, dates] = await Promise.all([
+                MODELS.PropertyRooms.countDocuments({}),
+                MODELS.PropertyRooms.aggregate([
+                    { $match: { disabledDate: { $type: 'array', $ne: [] } } },
+                    { $unwind: '$disabledDate' },
+                    { $match: { disabledDate: { $gte: today } } },
+                    { $group: { _id: '$disabledDate', rooms: { $addToSet: '$_id' } } },
+                    { $project: { _id: 0, date: '$_id', roomCount: { $size: '$rooms' } } },
+                    { $sort: { date: 1 } },
+                ]),
+            ])
+
+            OUTPUT.responseSuccess(res, { totalRooms, dates })
+        } catch (error) {
+            OUTPUT.responseError(res, error)
+        }
+    },
     getPropertiesId: async (req, res) => {
         try {
             let data = await MODELS.Properties.find({
@@ -376,6 +468,20 @@ function pickPropertyFields(body) {
         if (body[field] !== undefined) { acc[field] = body[field] }
         return acc
     }, {})
+}
+
+// Rooms store closed dates as 'YYYY-MM-DD' strings (what the CMS calendar
+// sends), so anything else would never match on the site and is refused.
+function parseCloseDates(body) {
+    const raw = body && body.dates !== undefined ? body.dates : body && body.date
+    const list = (Array.isArray(raw) ? raw : [raw]).filter((d) => d !== undefined && d !== null && d !== '')
+
+    if (list.length === 0) { throw { statusCode: 400, message: 'Send a date or a list of dates (YYYY-MM-DD)' } }
+
+    const invalid = list.filter((d) => !moment(String(d), 'YYYY-MM-DD', true).isValid())
+    if (invalid.length > 0) { throw { statusCode: 400, message: `Invalid date(s), use YYYY-MM-DD: ${invalid.join(', ')}` } }
+
+    return Array.from(new Set(list.map(String))).sort()
 }
 
 function resolveStatus(status) {

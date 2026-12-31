@@ -53,6 +53,9 @@ module.exports = function(app) {
     app.route('/delete-properties/:propertiesId').delete(propertiesController.deleteProperties);
     app.route('/hide-properties/:propertiesId').put(propertiesController.hideProperties);
     app.route('/properties/list-id').get(propertiesController.getPropertiesId);
+    app.route('/properties/closed-dates').get(propertiesController.getClosedDates);
+    app.route('/properties/close-dates').post(propertiesController.bulkCloseDates);
+    app.route('/properties/reopen-dates').post(propertiesController.bulkReopenDates);
 
     app.route('/activities').get(activityControllers.getActivities);
     app.route('/activity/:id').get(activityControllers.getActivityDetail);
